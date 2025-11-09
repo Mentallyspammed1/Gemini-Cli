@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 import { GoogleGenerativeAI, HarmCategory, HarmBlockThreshold } from '@google/generative-ai';
 import dotenv from 'dotenv';
 import fs from 'fs';
