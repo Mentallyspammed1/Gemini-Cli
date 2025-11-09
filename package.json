@@ -1,0 +1,18 @@
+{
+  "name": "gemini-cli",
+  "version": "1.0.0",
+  "description": "A Command-Line Interface for Google Gemini Models",
+  "main": "neoncli.js",
+  "type": "module",
+  "scripts": {
+    "start": "node neoncli.js"
+  },
+  "dependencies": {
+    "@google/generative-ai": "*",
+    "chalk": "*",
+    "cli-highlight": "*",
+    "dotenv": "*",
+    "mime-types": "*",
+    "yargs": "*"
+  }
+}
