@@ -86,6 +86,9 @@ const CMD = {
     FILE: '/file', LOAD: '/load', SAFETY: '/safety', HELP: '/help',
     EXIT: '/exit', CLEAR: '/clear', HISTORY: '/history', MODEL: '/model',
     DEBUG: '/debug', HIGHLIGHT: '/highlight', SEARCH: '/search', // New command
+    READ: '/read',
+    WRITE: '/write',
+    EDIT: '/edit',
     ALIAS: { F: '/f', L: '/l', Q: '/q', QUIT: '/quit', '?': '/?' }
 };
 
@@ -223,7 +226,10 @@ const helpMessages = {
     [CMD.SAFETY]: "Display current safety setting",
     [CMD.DEBUG]: "Toggle debug mode",
     [CMD.HIGHLIGHT]: "Toggle syntax highlighting",
-    [CMD.SEARCH]: "Search chat history: /search <query>"
+    [CMD.SEARCH]: "Search chat history: /search <query>",
+    [CMD.READ]: "Read a file: /read <file_path>",
+    [CMD.WRITE]: "Write to a file: /write <file_path> <content>",
+    [CMD.EDIT]: "Edit a file: /edit <file_path> <search> <replace>"
 };
 
 function displayHelp() {
@@ -328,6 +334,71 @@ async function processFileCommand(filePathArg) {
     const fileContent = await convertFileToGenerativePart(filePath);
     if (fileContent) {
         await sendMessageToAI(promptText ? [fileContent, { text: promptText }] : [fileContent]);
+    }
+}
+
+async function processReadCommand(filePath) {
+    if (!filePath) {
+        logWarning(`Usage: ${CMD.READ} <file_path>`);
+        return;
+    }
+    try {
+        const content = await fs.promises.readFile(filePath, 'utf8');
+        console.log(content);
+    } catch (error) {
+        logError(`Error reading file: ${error.message}`);
+    }
+}
+
+async function processWriteCommand(args) {
+    const match = args.match(/^(?:"([^"]+)"|'([^']+)'|(\S+))\s*(.*)$/s);
+
+    if (!match) {
+        logWarning(`Usage: ${CMD.WRITE} <file_path> <content>`);
+        return;
+    }
+
+    const filePath = match[1] || match[2] || match[3];
+    const content = match[4];
+
+    if (!filePath || !content) {
+        logWarning(`Usage: ${CMD.WRITE} <file_path> <content>`);
+        return;
+    }
+
+    try {
+        await fs.promises.writeFile(filePath, content, 'utf8');
+        logSystem(`File successfully written to ${filePath}`);
+    } catch (error) {
+        logError(`Error writing file: ${error.message}`);
+    }
+}
+
+async function processEditCommand(args) {
+    const match = args.match(/^(?:"([^"]+)"|'([^']+)'|(\S+))\s+(?:"([^"]+)"|'([^']+)'|(\S+))\s+(.*)$/s);
+
+    if (!match) {
+        logWarning(`Usage: ${CMD.EDIT} <file_path> <search> <replace>`);
+        return;
+    }
+
+    const filePath = match[1] || match[2] || match[3];
+    const search = match[4] || match[5] || match[6];
+    const replace = match[7];
+
+
+    if (!filePath || !search || !replace) {
+        logWarning(`Usage: ${CMD.EDIT} <file_path> <search> <replace>`);
+        return;
+    }
+
+    try {
+        const content = await fs.promises.readFile(filePath, 'utf8');
+        const newContent = content.replace(new RegExp(search, 'g'), replace);
+        await fs.promises.writeFile(filePath, newContent, 'utf8');
+        logSystem(`File successfully edited: ${filePath}`);
+    } catch (error) {
+        logError(`Error editing file: ${error.message}`);
     }
 }
 
@@ -461,6 +532,15 @@ async function setupReadlineInterface() {
                     break;
                 case CMD.FILE.slice(1): case CMD.ALIAS.F.slice(1): case CMD.LOAD.slice(1): case CMD.ALIAS.L.slice(1):
                     await processFileCommand(args);
+                    break;
+                case CMD.READ.slice(1):
+                    await processReadCommand(args);
+                    break;
+                case CMD.WRITE.slice(1):
+                    await processWriteCommand(args);
+                    break;
+                case CMD.EDIT.slice(1):
+                    await processEditCommand(args);
                     break;
                 case CMD.PASTE.slice(1):
                     isPastingMode = true;
